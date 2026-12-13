@@ -1,0 +1,14 @@
+{
+  "name": "baileys-test",
+  "version": "1.0.0",
+  "description": "Test bot",
+  "main": "test.js",
+  "scripts": {
+    "start": "node test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "latest",
+    "pino": "latest",
+    "qrcode-terminal": "latest"
+  }
+}
