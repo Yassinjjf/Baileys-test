@@ -1,2 +1,0 @@
-# Baileys-test
-Bot
