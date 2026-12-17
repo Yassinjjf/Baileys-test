@@ -1,32 +1,42 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
-const qrcode = require('qrcode-terminal');
+const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('@whiskeysockets/baileys');
 const P = require('pino');
 const fs = require('fs');
 
 // ================= الإعدادات =================
-const CHANNEL_JID = '120363425458769503@newsletter'; // جرب الـ ID ده، أو غيره بـ ID قناتك
+const PHONE_NUMBER = '2010xxxxxxxx'; // ⚠️ اكتب رقمك هنا بالصيغة الدولية بدون + أو أصفار (مثال لمصر: 201012345678)
+const CHANNEL_JID = '120363425458769503@newsletter';
 const CHANNEL_NAME = 'Eldengewan Stickers';
-const STICKER_PATH = './sticker.webp'; // حط ملف ستيكر هنا (webp) عشان يتستخدم
+const STICKER_PATH = './sticker.webp';
 // =============================================
 
 async function startBot() {
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys');
-
+    
     const sock = makeWASocket({
         auth: state,
-        printQRInTerminal: true,
+        printQRInTerminal: false, // تم تعطيل طباعة QR
         logger: P({ level: 'silent' }),
+        browser: Browsers.ubuntu('Chrome'), // مطلوب لعمل كود الربط بشكل سليم
     });
+
+    // طلب كود الربط إذا لم يكن الحساب مسجلاً من قبل
+    if (!sock.authState.creds.registered) {
+        setTimeout(async () => {
+            try {
+                const code = await sock.requestPairingCode(PHONE_NUMBER);
+                console.log('\n====================================');
+                console.log('🔑 كود الربط الخاص بك هو:', code);
+                console.log('====================================\n');
+            } catch (err) {
+                console.error('❌ حدث خطأ أثناء طلب كود الربط:', err);
+            }
+        }, 3000);
+    }
 
     sock.ev.on('creds.update', saveCreds);
 
     sock.ev.on('connection.update', (update) => {
-        const { connection, lastDisconnect, qr } = update;
-
-        if (qr) {
-            console.log('\n📱 امسح الـ QR ده من واتساب (الإعدادات > الأجهزة المرتبطة):\n');
-            qrcode.generate(qr, { small: true });
-        }
+        const { connection, lastDisconnect } = update;
 
         if (connection === 'close') {
             const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
@@ -71,10 +81,8 @@ async function startBot() {
                 await sock.sendMessage(jid, { text: `❌ مفيش ملف ستيكر في المسار: ${STICKER_PATH}` });
                 return;
             }
-
             console.log('📤 إرسال ستيكر موثق...');
             const stickerBuffer = fs.readFileSync(STICKER_PATH);
-
             await sock.sendMessage(jid, {
                 sticker: stickerBuffer,
                 contextInfo: {
@@ -87,8 +95,3 @@ async function startBot() {
                     },
                 },
             });
-        }
-    });
-}
-
-startBot();
