@@ -1,0 +1,14 @@
+{
+  "name": "eldengewan-whatsapp-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": { "start": "node src/index.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.18",
+    "node-telegram-bot-api": "^0.66.0",
+    "node-webpmux": "^3.2.1",
+    "pino": "^9.5.0"
+  }
+}
